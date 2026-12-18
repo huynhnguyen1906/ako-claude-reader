@@ -7,9 +7,11 @@
 
   /* ---------- tiện ích ---------- */
   const KEY = 'hcr-settings-v1';
-  const DEF = { theme: 'auto', fs: 0, lh: 0, w: 720, font: 'site', left: true, right: true, tab: 'notes' };
+  const DEF = { theme: 'auto', fs: 0, lh: 0, w: 0, font: 'site', left: true, right: true, tab: 'notes' };
   const S = Object.assign({}, DEF);
   try { Object.assign(S, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch (e) {}
+  const DEF_W = 880; // độ rộng mặc định của cột chữ (Claude gốc hẹp hơn)
+  if (S.w === 720) S.w = 0; // bản cũ lưu sẵn 720 -> chuyển về mặc định mới
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} };
   const startURL = location.href;
   const startTitle = document.title;
@@ -378,14 +380,15 @@ kbd{font:11px ui-monospace,monospace;border:1px solid var(--line);border-radius:
     const ff = S.font === 'serif' ? 'Georgia,"Noto Serif","Times New Roman",serif' : S.font === 'sans' ? 'ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif' : SITE.ff;
     app.style.setProperty('--fs', fs + 'px');
     app.style.setProperty('--lh', lh);
-    app.style.setProperty('--w', S.w + 'px');
+    const w = S.w || DEF_W;
+    app.style.setProperty('--w', w + 'px');
     app.style.setProperty('--ff', ff);
     app.dataset.theme = S.theme === 'auto' ? (mq.matches ? 'dark' : 'light') : S.theme;
     app.classList.toggle('L', !!S.left);
     app.classList.toggle('R', !!S.right);
     root.querySelector('[data-s="fs"]').value = fs; R('vfs').textContent = fs + 'px';
     root.querySelector('[data-s="lh"]').value = lh; R('vlh').textContent = (+lh).toFixed(2);
-    root.querySelector('[data-s="w"]').value = S.w; R('vw').textContent = S.w + 'px';
+    root.querySelector('[data-s="w"]').value = w; R('vw').textContent = w + 'px';
     root.querySelectorAll('.seg').forEach(g => g.querySelectorAll('button').forEach(b => b.classList.toggle('on', S[g.dataset.g] === b.dataset.v)));
     root.querySelectorAll('.tabs button').forEach(b => b.classList.toggle('on', b.dataset.tab === S.tab));
     root.querySelectorAll('.pane').forEach(p => p.classList.toggle('on', p.dataset.p === S.tab));
