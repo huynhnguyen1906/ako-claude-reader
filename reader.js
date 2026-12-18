@@ -180,7 +180,7 @@
 *{box-sizing:border-box}
 .app{--bg:#FAF9F5;--side:#F3F1EA;--line:#E3E0D6;--text:#1F1E1D;--muted:#75736B;--hover:#EAE7DD;--bubble:#EFECE3;--card:#FFFFFF;--accent:#C96442;--accentfg:#fff;--shadow:0 4px 24px rgba(40,30,20,.08);
   --lw:264px;--rw:340px;position:fixed;inset:0;display:grid;grid-template-columns:var(--lw) minmax(0,1fr) var(--rw);background:var(--bg);color:var(--text);
-  font:14px/1.5 ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;transition:grid-template-columns .22s ease;overflow:hidden;-webkit-font-smoothing:antialiased}
+  font:14px/1.5 "Segoe UI",-apple-system,BlinkMacSystemFont,Roboto,"Helvetica Neue",Arial,"Noto Sans",sans-serif;transition:grid-template-columns .22s ease;overflow:hidden;-webkit-font-smoothing:antialiased}
 .app[data-theme=dark]{--bg:#262624;--side:#1F1E1D;--line:#3A3936;--text:#ECEAE2;--muted:#A3A097;--hover:#302F2C;--bubble:#141413;--card:#30302E;--accent:#D97757;--shadow:0 4px 24px rgba(0,0,0,.35)}
 .app:not(.L){--lw:0px}.app:not(.R){--rw:0px}
 button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;padding:0}
@@ -225,7 +225,7 @@ a{color:inherit}
 .body p{margin:0 0 .9em}
 .body img{max-width:100%;height:auto;display:block;margin:1em auto;border-radius:8px}
 .body hr{border:0;border-top:1px solid var(--line);margin:2em 0}
-.body sup[data-fn]{color:var(--accent);cursor:pointer;font:600 .62em/1 ui-sans-serif,system-ui,sans-serif;padding:0 2px;vertical-align:super}
+.body sup[data-fn]{color:var(--accent);cursor:pointer;font:600 .62em/1 "Segoe UI",-apple-system,BlinkMacSystemFont,Roboto,"Helvetica Neue",Arial,"Noto Sans",sans-serif;padding:0 2px;vertical-align:super}
 .body sup[data-fn]:hover{text-decoration:underline}
 .acts{display:flex;gap:2px;margin:10px 0 0 -6px}
 .acts button{display:inline-flex;align-items:center;gap:6px;height:30px;padding:0 8px;border-radius:8px;color:var(--muted);font-size:12.5px}
@@ -294,7 +294,7 @@ kbd{font:11px ui-monospace,monospace;border:1px solid var(--line);border-radius:
   hide.textContent = `body>*:not(#${ID}){display:none!important}html,body{overflow:hidden!important}`;
   const root = host.attachShadow({ mode: 'open' });
   root.innerHTML = `<style>${CSS}</style>
-<div class="app">
+<div class="app" lang="vi">
   <aside class="side left">
     <div class="sh"><span class="brand">Đọc truyện</span><button class="ib" data-a="L" title="Đóng sidebar  [">${IC.panelL}</button></div>
     <div class="nl">
@@ -377,7 +377,7 @@ kbd{font:11px ui-monospace,monospace;border:1px solid var(--line);border-radius:
   const mq = matchMedia('(prefers-color-scheme: dark)');
   function applySettings() {
     const fs = S.fs || SITE.fs, lh = S.lh || SITE.lh;
-    const ff = S.font === 'serif' ? 'Georgia,"Noto Serif","Times New Roman",serif' : S.font === 'sans' ? 'ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif' : SITE.ff;
+    const ff = S.font === 'serif' ? 'Georgia,"Noto Serif","Times New Roman",serif' : S.font === 'sans' ? '"Segoe UI",-apple-system,BlinkMacSystemFont,Roboto,"Helvetica Neue",Arial,"Noto Sans",sans-serif' : SITE.ff;
     app.style.setProperty('--fs', fs + 'px');
     app.style.setProperty('--lh', lh);
     const w = S.w || DEF_W;
@@ -437,23 +437,58 @@ kbd{font:11px ui-monospace,monospace;border:1px solid var(--line);border-radius:
     R('pct').textContent = p + '%';
   }
 
+  // Nội dung chương do script của trang chèn vào sau khi tải (HTML thô không có),
+  // nên tải chương mới trong iframe ẩn, chờ script trang chạy xong rồi mới lấy nội dung.
+  function loadFrame(url) {
+    return new Promise((resolve, reject) => {
+      const f = document.createElement('iframe');
+      f.setAttribute('aria-hidden', 'true');
+      f.setAttribute('sandbox', 'allow-scripts allow-same-origin'); // không cho trang con điều hướng trang chính
+      f.style.cssText = 'position:fixed;left:-12000px;top:0;width:1100px;height:900px;border:0;visibility:hidden;pointer-events:none';
+      let done = false, loaded = 0, last = -1, stable = 0;
+      const t0 = Date.now();
+      const finish = (val, err) => {
+        if (done) return; done = true; clearInterval(iv);
+        setTimeout(() => f.remove(), 0);
+        err ? reject(err) : resolve(val);
+      };
+      f.addEventListener('load', () => { loaded = loaded || Date.now(); });
+      const iv = setInterval(() => {
+        let d, w;
+        try { d = f.contentDocument; w = f.contentWindow; } catch (e) { return finish(null, e); }
+        if (!d || !w || d.readyState === 'loading' || w.location.href === 'about:blank') { if (Date.now() - t0 > 25000) finish(null, new Error('timeout')); return; }
+        const c = findContent(d);
+        const len = c ? c.textContent.replace(/\s+/g, '').length + c.querySelectorAll('img').length * 500 : 0;
+        stable = len > 0 && len === last ? stable + 1 : 0;
+        last = len;
+        const enough = c && c.querySelectorAll('p').length >= 3 && len > 300;
+        const waitedAfterLoad = loaded && Date.now() - loaded > 2500;
+        if ((enough && stable >= 2) || (waitedAfterLoad && len > 0 && stable >= 2)) {
+          try {
+            const href = w.location.href;
+            const data = extract(d, href);
+            if (!data) return finish(null, new Error('parse'));
+            data.body = document.importNode(data.body, true);
+            finish({ data, href });
+          } catch (e) { finish(null, e); }
+        } else if (Date.now() - t0 > 25000) finish(null, new Error('timeout'));
+      }, 200);
+      f.src = url;
+      document.documentElement.appendChild(f);
+    });
+  }
+
   let busy = false;
   async function go(url, push = true) {
     if (!url || busy) return;
     busy = true; app.classList.add('busy');
     try {
-      const r = await fetch(url, { credentials: 'include' });
-      if (!r.ok) throw new Error(r.status);
-      const html = await r.text();
-      const doc = new DOMParser().parseFromString(html, 'text/html');
-      const finalURL = r.url || url;
-      const d = extract(doc, finalURL);
-      if (!d) throw new Error('parse');
-      if (push) history.pushState({ hcr: 1 }, '', finalURL);
-      render(d);
+      const { data, href } = await loadFrame(url);
+      if (push) history.pushState({ hcr: 1 }, '', href);
+      render(data);
       if (narrow()) app.classList.remove('mL', 'mR');
     } catch (e) {
-      location.href = url; // không fetch được thì mở trang bình thường
+      location.href = url; // không lấy được thì mở trang bình thường
     } finally { busy = false; app.classList.remove('busy'); }
   }
 
