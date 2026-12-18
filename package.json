@@ -1,0 +1,8 @@
+{
+  "name": "ako-claude-reader",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Bookmarklet: đọc truyện trên Cổng Light Novel (docln.net / ln.hako.vn) với giao diện kiểu Claude",
+  "scripts": { "build": "node scripts/build.js" },
+  "devDependencies": { "terser": "^5.31.0" }
+}
