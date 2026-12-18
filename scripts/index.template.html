@@ -1,15 +1,122 @@
-<!doctype html><html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Cài bookmarklet – Đọc truyện kiểu Claude</title>
-<style>body{margin:0;background:#FAF9F5;color:#1F1E1D;font:15px/1.6 system-ui,-apple-system,'Segoe UI',Roboto,sans-serif}main{max-width:700px;margin:0 auto;padding:40px 20px}h1{font:600 26px Georgia,serif;margin:0 0 6px}.m{color:#75736B}
-.bm{display:inline-flex;align-items:center;gap:8px;background:#C96442;color:#fff;text-decoration:none;padding:12px 20px;border-radius:12px;font-weight:600;margin:10px 10px 10px 0;cursor:grab}.bm.alt{background:#1F1E1D}
-ol{padding-left:20px}li{margin:6px 0}textarea{width:100%;height:90px;border:1px solid #E3E0D6;border-radius:12px;padding:10px;font:12px ui-monospace,monospace;background:#fff;box-sizing:border-box}
-button{background:#1F1E1D;color:#fff;border:0;border-radius:10px;padding:8px 14px;font:inherit;cursor:pointer;margin:8px 0 12px}.box{background:#fff;border:1px solid #E3E0D6;border-radius:14px;padding:4px 18px;margin:18px 0}kbd{border:1px solid #E3E0D6;border-radius:4px;padding:0 5px;font:12px monospace;background:#FAF9F5}</style></head><body><main>
-<h1>Đọc truyện kiểu Claude</h1><div class="m">Bookmarklet cho Cổng Light Novel (docln.net, ln.hako.vn…)</div>
-<div class="box"><p><b>Kéo một trong hai nút lên thanh dấu trang</b> (bật thanh: <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>B</kbd>, Mac <kbd>⌘</kbd>+<kbd>Shift</kbd>+<kbd>B</kbd>):</p>
-<a class="bm" href="__ONLINE__" onclick="alert('Hãy KÉO nút này lên thanh dấu trang, đừng bấm.');return false">Đọc kiểu Claude (online)</a>
-<a class="bm alt" href="__OFFLINE__" onclick="alert('Hãy KÉO nút này lên thanh dấu trang, đừng bấm.');return false">Đọc kiểu Claude (offline)</a>
-<p class="m"><b>Online</b>: mã ngắn, tự tải bản mới nhất từ GitHub mỗi lần bấm. <b>Offline</b>: chứa toàn bộ mã, chạy được cả khi trang chặn script ngoài.</p></div>
-<div class="box"><b>Dán tay (cả điện thoại)</b>: chép mã, tạo dấu trang mới, dán vào ô URL.
-<p>Online:</p><textarea id="a" readonly>__ONLINE__</textarea><button onclick="cp('a',this)">Chép mã online</button>
-<p>Offline:</p><textarea id="b" readonly>__OFFLINE__</textarea><button onclick="cp('b',this)">Chép mã offline</button></div>
-<script>function cp(id,b){var t=document.getElementById(id);t.select();(navigator.clipboard?navigator.clipboard.writeText(t.value):Promise.reject()).then(function(){b.textContent='Đã chép ✓'},function(){document.execCommand('copy');b.textContent='Đã chép ✓'})}</script>
-</main></body></html>
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Đọc LN bằng giao diện Claude | bookmarklet trốn việc</title>
+<meta name="description" content="Bookmarklet biến trang đọc light novel trên docln.net thành giao diện y chang Claude. Không ai hỏi nhưng vẫn làm.">
+<style>
+:root{--bg:#FAF9F5;--card:#fff;--line:#E3E0D6;--text:#1F1E1D;--muted:#75736B;--accent:#C96442;--soft:#EFECE3}
+@media (prefers-color-scheme:dark){:root{--bg:#262624;--card:#30302E;--line:#3A3936;--text:#ECEAE2;--muted:#A3A097;--accent:#D97757;--soft:#1F1E1D}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:16px/1.7 ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+main{max-width:760px;margin:0 auto;padding:48px 20px 80px}
+h1{font:600 34px/1.2 Georgia,"Noto Serif",serif;margin:0 0 6px;letter-spacing:-.01em}
+h2{font:600 22px/1.3 Georgia,"Noto Serif",serif;margin:40px 0 10px}
+p{margin:.6em 0}
+.m{color:var(--muted)}
+.sp{background:var(--text);color:transparent;border-radius:4px;padding:0 4px;cursor:pointer;transition:all .15s;user-select:none}
+.sp.on{background:var(--soft);color:var(--text);user-select:auto}
+.sp::before,.sp::after{content:"‖";color:var(--muted);opacity:.0}
+.intro{font-size:17px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px 20px;margin:16px 0}
+.bm{display:inline-flex;align-items:center;gap:10px;background:var(--accent);color:#fff;text-decoration:none;padding:14px 22px;border-radius:14px;font-weight:600;font-size:17px;cursor:grab;box-shadow:0 6px 20px rgba(201,100,66,.25)}
+.bm:active{cursor:grabbing}
+.drag{display:flex;flex-wrap:wrap;align-items:center;gap:14px;margin:6px 0 4px}
+.arrow{color:var(--muted);font-size:14px}
+ol{padding-left:22px;margin:.4em 0}li{margin:5px 0}
+kbd{font:12px ui-monospace,monospace;border:1px solid var(--line);border-bottom-width:2px;border-radius:5px;padding:0 5px;background:var(--bg)}
+textarea{width:100%;height:96px;border:1px solid var(--line);border-radius:12px;padding:10px 12px;font:12px/1.5 ui-monospace,monospace;background:var(--bg);color:var(--text);resize:vertical}
+.btn{background:var(--text);color:var(--bg);border:0;border-radius:10px;padding:9px 16px;font:inherit;font-size:14px;cursor:pointer;margin-top:8px}
+.shots{position:relative;border-radius:14px;overflow:hidden;border:1px solid var(--line);box-shadow:0 10px 40px rgba(0,0,0,.08)}
+.shots img{display:block;width:100%;height:auto}
+.tg{display:flex;gap:4px;background:var(--soft);padding:3px;border-radius:10px;width:max-content;margin:0 0 10px}
+.tg button{border:0;background:none;color:var(--muted);padding:5px 14px;border-radius:8px;font:inherit;font-size:14px;cursor:pointer}
+.tg button.on{background:var(--card);color:var(--text);box-shadow:0 1px 3px rgba(0,0,0,.1)}
+details{margin:12px 0}summary{cursor:pointer;font-weight:600}
+table{border-collapse:collapse;width:100%;font-size:15px}td{padding:6px 8px;border-bottom:1px solid var(--line)}td:first-child{white-space:nowrap}
+.foot{margin-top:48px;font-size:13px;color:var(--muted);border-top:1px solid var(--line);padding-top:16px}
+a{color:var(--accent)}
+code{font:13px ui-monospace,monospace;background:var(--soft);padding:1px 5px;border-radius:5px}
+</style>
+</head>
+<body>
+<main>
+
+<h1>Đọc LN mà như đang chat với Claude</h1>
+<p class="m"><span class="sp">không ai hỏi nhưng tôi vẫn làm</span></p>
+
+<div class="intro">
+<p>Ngồi trên công ty mà hết usage Claude? Dự án chạy vượt tiến độ, không còn việc gì làm mà chưa hết ca?</p>
+<p>Ở đây tôi cung cấp cho anh em một cái bookmarklet: bấm một phát là trang đọc light novel trên <b>docln.net</b> biến thành giao diện <b>y chang Claude</b>. Truyện nằm giữa như câu trả lời của AI, hai bên có sidebar. Nhìn từ xa thì ai cũng tưởng bạn đang nghiên cứu cái gì đó nghiêm túc lắm.</p>
+<p><span class="sp">miễn là đồng nghiệp không nhìn chằm chằm vào màn hình của bạn</span> thì chắc chắn bạn sẽ không bị lộ là đang đọc LN.</p>
+</div>
+
+<h2>Preview</h2>
+<div class="tg"><button class="on" data-img="preview.png">Sáng</button><button data-img="preview-dark.png">Tối</button></div>
+<div class="shots"><img id="shot" src="preview.png" alt="Giao diện đọc truyện kiểu Claude"></div>
+<p class="m" style="font-size:13px">Ảnh chụp trên trang thử với nội dung bịa, không phải truyện thật.</p>
+
+<h2>Cài đặt (30 giây, thề)</h2>
+
+<div class="card">
+<p><b>Máy tính:</b> kéo cái nút cam này thả lên thanh dấu trang.</p>
+<div class="drag">
+  <a class="bm" href="__ONLINE__" onclick="alert('Đừng bấm ở đây bạn ơi, KÉO nó lên thanh dấu trang cơ 🙏');return false">Claude</a>
+  <span class="arrow">← kéo lên thanh bookmark nha</span>
+</div>
+<ol>
+<li>Chưa thấy thanh dấu trang thì bấm <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>B</kbd> (Mac: <kbd>⌘</kbd>+<kbd>Shift</kbd>+<kbd>B</kbd>).</li>
+<li>Kéo nút <b>Claude</b> lên đó. Tên dấu trang để “Claude” cho nó uy tín.</li>
+<li>Mở một chương trên docln.net → bấm dấu trang → xong, bắt đầu “làm việc”.</li>
+</ol>
+</div>
+
+<div class="card">
+<p><b>Điện thoại / không kéo được:</b> chép mã rồi dán tay.</p>
+<textarea id="code" readonly>__ONLINE_RAW__</textarea>
+<button class="btn" onclick="cp('code',this)">Chép mã</button>
+<ol>
+<li>Đánh dấu trang bất kỳ (trang này cũng được).</li>
+<li>Vào <i>Dấu trang</i> → sửa cái vừa tạo → đổi tên thành <code>Claude</code> → xoá ô <b>URL</b> rồi dán mã vào → Lưu.</li>
+<li>Ở trang chương: gõ <code>Claude</code> vào thanh địa chỉ, chọn đúng cái dấu trang hiện ra trong gợi ý.</li>
+</ol>
+</div>
+
+<p class="m">Mã này siêu ngắn, mỗi lần bấm nó tự tải bản mới nhất từ GitHub Pages (tạch thì tự chuyển qua jsDelivr). Có bản mới là anh em tự có, khỏi cài lại.</p>
+
+<details>
+<summary>Bấm mà nó báo “Không tải được script”? Dùng bản offline</summary>
+<p>Một số trang chặn tải script từ chỗ khác. Bản offline nhét nguyên chương trình vào dấu trang luôn (~42.000 ký tự), không cần tải gì. Cách cài y như trên, chỉ khác là dán mã này:</p>
+<textarea id="off" readonly>__OFFLINE__</textarea>
+<button class="btn" onclick="cp('off',this)">Chép mã offline</button>
+<p class="m">Nhược điểm: có bản mới thì phải dán lại.</p>
+</details>
+
+<h2>Có gì chơi</h2>
+<table>
+<tr><td><kbd>←</kbd> <kbd>→</kbd></td><td>Chương trước / sau, không load lại trang, giao diện vẫn giữ nguyên</td></tr>
+<tr><td>Ô chat dưới cùng</td><td>Gõ số chương + Enter để nhảy; để trống + Enter = chương sau</td></tr>
+<tr><td><kbd>[</kbd> <kbd>]</kbd></td><td>Bật/tắt sidebar trái (mục lục) / phải (ghi chú, tuỳ chỉnh)</td></tr>
+<tr><td><code>[1]</code> trong truyện</td><td>Bấm để xem ghi chú của người dịch ở sidebar phải</td></tr>
+<tr><td>Tuỳ chỉnh</td><td>Cỡ chữ, giãn dòng, độ rộng cột, font, sáng/tối (sếp đi ngang thì chỉnh tối cho đỡ chói 🌚)</td></tr>
+<tr><td><kbd>Esc</kbd></td><td>Thoát khẩn cấp (bấm bookmarklet lần nữa cũng thoát)</td></tr>
+</table>
+
+<h2>Có an toàn không?</h2>
+<p>Code mở toang trên <a href="https://github.com/huynhnguyen1906/ako-claude-reader">GitHub</a>. <span class="sp">về tính năng script và độ an toàn thì anh em tự quăng file cho con AI đọc là biết nó an toàn hay không</span></p>
+<p class="m">Tóm tắt cho người lười: script chỉ đọc nội dung chương trên trang bạn đang mở, tải chương kế từ chính trang đó, lưu cài đặt cỡ chữ/theme trong trình duyệt. Không đăng nhập gì, không gửi dữ liệu của bạn đi đâu; request ra ngoài duy nhất là lúc tải chính file script từ GitHub Pages/jsDelivr.</p>
+
+<div class="foot">
+Dự án trốn việc cá nhân, không liên quan ban quản trị Cổng Light Novel, cũng không phải sản phẩm của Anthropic, chỉ mượn style giao diện cho nó ngầu.<br>
+Mới thử trên trang giả lập theo cấu trúc docln.net; trang thật đổi giao diện thì có thể hỏng, báo lỗi ở <a href="https://github.com/huynhnguyen1906/ako-claude-reader/issues">Issues</a> nha.
+</div>
+
+</main>
+<script>
+function cp(id,b){var t=document.getElementById(id);t.select();(navigator.clipboard?navigator.clipboard.writeText(t.value):Promise.reject()).then(function(){b.textContent='Đã chép ✓'},function(){document.execCommand('copy');b.textContent='Đã chép ✓'})}
+document.querySelectorAll('.sp').forEach(function(s){s.title='bấm để xem';s.onclick=function(){s.classList.toggle('on')}});
+document.querySelectorAll('.tg button').forEach(function(b){b.onclick=function(){document.querySelectorAll('.tg button').forEach(function(x){x.classList.toggle('on',x===b)});document.getElementById('shot').src=b.dataset.img}});
+</script>
+</body>
+</html>
